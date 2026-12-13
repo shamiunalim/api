@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b16"><title>MAX-X'TREEM API</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">X</div><div><b>MAX-X'TREEM</b><small>API PLATFORM</small></div></div>
+  <nav>
+    <button class="nav active" data-tab="maker">▧ <span>Fake Call Maker</span></button>
+    <button class="nav" data-tab="apikey">⌘ <span>API Key</span></button>
+    <button class="nav" data-tab="docs">☷ <span>Dokumentasi</span></button>
+  </nav>
+  <div class="side-bottom"><i></i> GitHub Pages Edition</div>
+</aside>
+<main>
+<header><div><small>MAX-X'TREEM / DASHBOARD</small><h1 id="heading">Fake Call Maker</h1></div><span class="online"><i></i> WEBSITE ONLINE</span></header>
+<section id="maker" class="tab active">
+  <div class="intro"><div><span class="chip">IMAGE GENERATOR</span><h2>Buat gambar.<br><em>Bagikan URL.</em></h2><p>Proses gambar langsung di browser, lalu unggah hasil PNG ke TempFile.org.</p></div><div class="orb"><b>X</b><span>PNG / URL</span></div></div>
+  <div class="grid">
+    <div class="panel">
+      <h3>Pengaturan Fake Call</h3><p class="sub">Pilih foto dan masukkan informasi panggilan.</p>
+      <label for="photo">FOTO / AVATAR</label><input id="photo" type="file" accept="image/*">
+      <label for="name">NAMA</label><input id="name" maxlength="48" placeholder="Contoh: ADEE ❤️">
+      <label for="duration">DURASI</label><input id="duration" maxlength="20" placeholder="Contoh: 15:42">
+      <label for="expiry">MASA SIMPAN LINK</label><select id="expiry"><option value="1">1 jam</option><option value="6">6 jam</option><option value="24" selected>24 jam</option><option value="48">48 jam</option></select>
+      <button id="generate" class="primary">Generate & Upload <b>→</b></button>
+      <div id="status" class="status"></div>
+    </div>
+    <div class="panel preview-panel">
+      <div class="preview-head"><h3>Preview</h3><span class="chip">720 × 1280</span></div>
+      <div class="preview-wrap"><canvas id="preview" width="720" height="1280"></canvas></div>
+      <p class="sub">Preview diperbarui setelah foto dipilih dan data diisi.</p>
+    </div>
+  </div>
+  <div id="result" class="panel result hidden">
+    <span class="chip">UPLOAD BERHASIL</span><h3>Gambar siap dibagikan</h3>
+    <label>URL FILE</label><div class="urlrow"><input id="result-url" readonly><button id="copy-url" class="secondary">Salin</button></div>
+    <div class="result-actions"><a id="open-url" target="_blank" rel="noopener">Buka link ↗</a><a id="preview-url" target="_blank" rel="noopener">Lihat preview ↗</a></div>
+    <p class="sub" id="expires"></p>
+  </div>
+</section>
+<section id="apikey" class="tab">
+  <div class="panel narrow"><span class="chip">DEFAULT KEY</span><h2>API Key MAX-X'TREEM</h2><p class="sub">Key contoh/default untuk dokumentasi integrasi. Karena website ini statis dan terbuka, key yang ditampilkan bukan rahasia dan tidak mengamankan upload.</p>
+  <label>API KEY DEFAULT</label><div class="urlrow"><input id="default-key" readonly value="MAX-XTREEM-2026"><button id="copy-key" class="secondary">Salin</button></div>
+  <p class="warning">Catatan: TempFile.org tidak meminta API Key. Key ini hanya label identitas MAX-X'TREEM di sisi website, bukan kunci autentikasi layanan upload.</p></div>
+</section>
+<section id="docs" class="tab">
+  <div class="panel"><span class="chip">CARA KERJA</span><h2>Dokumentasi</h2>
+  <ol><li>Pilih gambar, isi nama dan durasi.</li><li>Browser membuat PNG menggunakan Canvas.</li><li>PNG diunggah ke TempFile.org.</li><li>Website menampilkan URL file dan URL preview.</li></ol>
+  <h3>Endpoint upload penyimpanan</h3><pre>POST https://tempfile.org/api/upload/local
+Content-Type: multipart/form-data
+
+files: hasil.png
+expiryHours: 24</pre>
+  <h3>Format respons MAX-X'TREEM (di browser)</h3><pre>{
+  "status": true,
+  "creator": "MAX-X'TREEM",
+  "result": {
+    "url": "https://tempfile.org/FILE_ID/",
+    "preview": "https://tempfile.org/FILE_ID/preview",
+    "format": "png"
+  }
+}</pre>
+  <p class="warning">Ini adalah website generator, bukan REST API server untuk dipanggil langsung oleh bot Baileys. Untuk endpoint bot yang menerima request dan membalas JSON/PNG, tetap diperlukan backend/server.</p>
+  <p class="sub">Link hasil TempFile.org bersifat sementara dan akan terhapus sesuai masa simpan yang dipilih (maksimal 48 jam). TempFile menyediakan halaman file dan preview gambar, bukan direct-download URL khusus seperti /dl/.</p>
+  </div>
+</section>
+<footer>© 2026 MAX-X'TREEM <span>GitHub Pages • Client-side generator</span></footer>
+</main></div>
+<script src="app.js"></script>
+</body></html>
