@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAX-X'TREEM API</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#080d19;color:#eef5ff;font-family:Arial,sans-serif}
+header{text-align:center;padding:24px 10px}h1{color:#00d9ff;text-shadow:0 0 16px #00d9ff;margin-bottom:8px}
+main{max-width:760px;margin:auto}.card{background:#121e32;border:1px solid #244766;border-radius:16px;padding:20px;margin:16px 0}
+input{width:100%;padding:13px;margin:8px 0 12px;background:#080d19;color:white;border:1px solid #315878;border-radius:8px}
+button{padding:12px 16px;border:0;border-radius:8px;background:#00d9ff;color:#04121b;font-weight:bold;cursor:pointer;margin:4px}
+button.red{background:#ff5964;color:white}.muted{color:#9bacbf;font-size:13px}.key{background:#07101d;padding:12px;border-radius:8px;overflow-wrap:anywhere;color:#00ffae}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row button{margin-left:auto}.user{background:#1a2940;padding:14px;border-radius:10px;margin:10px 0}
+code{color:#00ffae;overflow-wrap:anywhere}.hidden{display:none}.status{margin-top:10px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header><h1>MAX-X'TREEM</h1><p>API KEY MANAGEMENT SYSTEM</p><span class="muted">Fake Call Maker API · Node.js</span></header>
+<main>
+<section class="card">
+<h2>Admin Dashboard</h2>
+<p class="muted">Masukkan ADMIN_PASSWORD yang kamu atur di hosting. Password tidak disimpan di browser.</p>
+<input id="adminPassword" type="password" placeholder="ADMIN_PASSWORD">
+<div class="row">
+<button onclick="connectAdmin()">Hubungkan Admin</button>
+<button onclick="logout()">Keluar</button>
+</div>
+<div id="adminStatus" class="status muted">Belum terhubung.</div>
+</section>
+
+<section id="manage" class="card hidden">
+<h2>Buat API Key</h2>
+<input id="username" maxlength="60" placeholder="Nama user">
+<button onclick="createKey()">Generate API Key</button>
+<div id="newKey"></div>
+<hr style="border-color:#29415a;margin:22px 0">
+<h2>Daftar User</h2>
+<button onclick="loadUsers()">Refresh</button>
+<div id="users" class="muted">Belum dimuat.</div>
+</section>
+
+<section class="card">
+<h2>Fake Call Maker</h2>
+<p>Endpoint: <code>/fakecall</code></p>
+<p class="muted">Parameter wajib: url, nama, waktu. Kirim API Key melalui header <code>x-api-key</code> agar tidak terlihat di URL.</p>
+<p>Contoh:</p>
+<div class="key">GET /fakecall?url=https%3A%2F%2Fexample.com%2Ffoto.jpg&amp;nama=ADEE&amp;waktu=15%3A42</div>
+<p class="muted">Response sukses: gambar PNG 720 × 1280. API Key demo dinonaktifkan secara default; atur DEMO_API_KEY jika memang ingin mengaktifkannya.</p>
+</section>
+</main>
+<script>
+let adminPassword = "";
+async function api(path, method="GET", body) {
+  const response = await fetch(path, {
+    method,
+    headers: {
+      "Content-Type":"application/json",
+      "x-admin-password":adminPassword
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await response.json().catch(()=>({success:false,message:"Response server tidak valid"}));
+  if (!response.ok) throw new Error(data.message || "Request gagal");
+  return data;
+}
+function status(message){document.getElementById("adminStatus").textContent=message;}
+async function connectAdmin(){
+  adminPassword=document.getElementById("adminPassword").value;
+  try{
+    await loadUsers();
+    document.getElementById("manage").classList.remove("hidden");
+    status("Admin terhubung.");
+  }catch(e){adminPassword="";status(e.message);}
+}
+function logout(){
+  adminPassword="";
+  document.getElementById("adminPassword").value="";
+  document.getElementById("manage").classList.add("hidden");
+  status("Sesi admin lokal dihapus.");
+}
+async function createKey(){
+  const username=document.getElementById("username").value.trim();
+  if(!username)return alert("Masukkan nama user.");
+  try{
+    const data=await api("/admin/create","POST",{username});
+    const box=document.getElementById("newKey");
+    box.replaceChildren();
+    const title=document.createElement("p");title.textContent="API Key baru (simpan sekarang, hanya ditampilkan sekali):";
+    const key=document.createElement("div");key.className="key";key.textContent=data.user.apiKey;
+    const copy=document.createElement("button");copy.textContent="Copy API Key";
+    copy.onclick=()=>navigator.clipboard.writeText(data.user.apiKey).then(()=>alert("API Key disalin."));
+    box.append(title,key,copy);
+    document.getElementById("username").value="";
+    await loadUsers();
+  }catch(e){alert(e.message);}
+}
+async function loadUsers(){
+  try{
+    const data=await api("/admin/users");
+    const box=document.getElementById("users");box.replaceChildren();
+    if(!data.users.length){box.textContent="Belum ada user.";return;}
+    data.users.forEach(user=>{
+      const item=document.createElement("div");item.className="user";
+      const name=document.createElement("b");name.textContent=user.username;
+      const detail=document.createElement("p");detail.className="muted";
+      detail.textContent="Dibuat: "+new Date(user.createdAt).toLocaleString()+" · "+(user.revoked?"DICABUT":"AKTIF");
+      const revoke=document.createElement("button");revoke.className="red";revoke.textContent="Cabut Key";
+      revoke.disabled=user.revoked;
+      revoke.onclick=async()=>{if(confirm("Cabut API Key milik "+user.username+"?")){await api("/admin/revoke","POST",{id:user.id});await loadUsers();}};
+      const del=document.createElement("button");del.className="red";del.textContent="Hapus User";
+      del.onclick=async()=>{if(confirm("Hapus user "+user.username+"?")){await api("/admin/delete","POST",{id:user.id});await loadUsers();}};
+      item.append(name,detail,revoke,del);box.append(item);
+    });
+  }catch(e){throw e;}
+}
+</script>
+</body>
+</html>
